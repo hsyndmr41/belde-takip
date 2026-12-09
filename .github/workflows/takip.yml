@@ -35,7 +35,8 @@ jobs:
       - name: Chromium (tarayici) kur
         run: python -m playwright install --with-deps chromium
 
-      - name: Ilanlari kontrol et ve bildirim gonder
+      - name: Belde ilanlarini kontrol et ve bildirim gonder
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -43,11 +44,20 @@ jobs:
           BROWSER_CHANNEL: ""
         run: python beldeas_monitor.py
 
-      - name: Gorulen ilanlari kaydet (seen_jobs.json)
+      - name: ISKUR Kamu/Kocaeli ilanlarini kontrol et ve bildirim gonder
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          HEADLESS: "true"
+          BROWSER_CHANNEL: ""
+        run: python iskur_monitor.py
+
+      - name: Gorulen ilanlari kaydet (seen_jobs.json / iskur_seen.json)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f seen_jobs.json || true
+          git add -f seen_jobs.json iskur_seen.json || true
           if git diff --cached --quiet; then
             echo "Degisiklik yok, commit atildi."
           else
