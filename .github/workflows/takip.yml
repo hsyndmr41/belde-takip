@@ -1,9 +1,12 @@
 name: Belde Is Ilani Takip
 
-# Her 15 dakikada bir calisir + elle tetiklenebilir.
+# Sadece Turkiye saatiyle 06:00-19:00 arasi (Pzt-Paz hergun), her 15 dakikada bir.
+# Turkiye = UTC+3 ve yaz/kis saati uygulanmaz -> 06:00 TR = 03:00 UTC, 19:00 TR = 16:00 UTC.
+# Ayrica elle (workflow_dispatch) de tetiklenebilir.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/15 3-15 * * *"   # 06:00 - 18:45 (TR), her 15 dk
+    - cron: "0 16 * * *"        # 19:00 (TR)
   workflow_dispatch:
 
 # seen_jobs.json'i geri commit edebilmek icin yazma izni.
