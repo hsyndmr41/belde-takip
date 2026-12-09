@@ -56,14 +56,19 @@ jobs:
           BROWSER_CHANNEL: ""
         run: python iskur_monitor.py
 
-      - name: Gorulen ilanlari kaydet (seen_jobs.json / iskur_seen.json)
+      - name: Gorulen ilanlari kaydet + gunluk yasam-damgasi (heartbeat)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f seen_jobs.json iskur_seen.json || true
+          # Gunluk yasam-damgasi: depo 60 gun sessiz kalirsa GitHub zamanlayiciyi
+          # otomatik kapatir. Her gun sadece TARIH yazdigimiz icin (gunde en fazla
+          # 1 commit) depo asla sessiz kalmaz, sistem omur boyu calisir.
+          date -u +"%Y-%m-%d" > .heartbeat
+          git add -f seen_jobs.json iskur_seen.json .heartbeat || true
           if git diff --cached --quiet; then
             echo "Degisiklik yok, commit atildi."
           else
-            git commit -m "chore: ilan durumu guncellendi"
+            git commit -m "chore: ilan durumu / heartbeat guncellendi"
+            git pull --rebase origin main || true
             git push
           fi
