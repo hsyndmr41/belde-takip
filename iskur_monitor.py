@@ -133,9 +133,19 @@ def wait_kamu_results(page, timeout=60):
     end = start + timeout
     while time.time() < end:
         rows = page.locator("#divAcikIsAramaGrid a.share-toggle")
-        n = rows.count()
+        try:
+            n = rows.count()
+        except Exception:  # noqa: BLE001
+            n = 0
         if n > 0:
-            ft = (rows.first.get_attribute("data-isverentur") or "").strip().lower()
+            # Postback sirasinda grid yeniden cizilir; eski eleman gecersiz
+            # (stale/detached) hale gelir ve get_attribute zaman asimina ugrar.
+            # Bu yuzden kisa timeout + try/except ile okur, hata olursa donguyu
+            # bastan deneriz (yeniden sorgulanan locator taze elemani getirir).
+            try:
+                ft = (rows.first.get_attribute("data-isverentur", timeout=4000) or "").strip().lower()
+            except Exception:  # noqa: BLE001
+                ft = ""
             if "kamu" in ft:
                 return True
         else:
@@ -150,29 +160,41 @@ def wait_kamu_results(page, timeout=60):
     return False
 
 
+def safe_attr(el, name, timeout=4000):
+    """Eleman gecici olarak gecersiz (stale/detached) olsa bile None doner."""
+    try:
+        return (el.get_attribute(name, timeout=timeout) or "").strip()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def parse_rows(page):
     """Sonuc tablosundaki ilanlari data-* niteliklerinden oku."""
     jobs = {}
     rows = page.locator("#divAcikIsAramaGrid a.share-toggle")
-    for i in range(rows.count()):
+    try:
+        count = rows.count()
+    except Exception:  # noqa: BLE001
+        count = 0
+    for i in range(count):
         el = rows.nth(i)
-        no = (el.get_attribute("data-ilanno") or "").strip()
+        no = safe_attr(el, "data-ilanno")
         if not no:
             continue
-        tur = (el.get_attribute("data-isverentur") or "").strip()
+        tur = safe_attr(el, "data-isverentur") or ""
         # Arama zaten Kamu; yine de guvenlik icin suz (bos ise kabul et).
         if tur and "kamu" not in tur.lower():
             continue
         jobs[no] = {
             "id": no,
-            "title": (el.get_attribute("data-meslekler") or "").strip(),
+            "title": safe_attr(el, "data-meslekler") or "",
             "tur": tur or "Kamu",
-            "yer": (el.get_attribute("data-il") or "").strip(),
-            "sontarih": (el.get_attribute("data-sontarih") or "").strip(),
-            "adet": (el.get_attribute("data-acikissayi") or "").strip(),
-            "calisma": (el.get_attribute("data-calismasekli") or "").strip(),
-            "url": (el.get_attribute("data-url")
-                    or f"https://esube.iskur.gov.tr/Istihdam/AcikIsIlanDetay.aspx?uiID={no}"),
+            "yer": safe_attr(el, "data-il") or "",
+            "sontarih": safe_attr(el, "data-sontarih") or "",
+            "adet": safe_attr(el, "data-acikissayi") or "",
+            "calisma": safe_attr(el, "data-calismasekli") or "",
+            "url": safe_attr(el, "data-url")
+            or f"https://esube.iskur.gov.tr/Istihdam/AcikIsIlanDetay.aspx?uiID={no}",
         }
     return jobs
 
@@ -210,13 +232,16 @@ def collect_kamu(page):
     jobs = parse_rows(page)
     for _ in range(MAX_PAGES):
         nxt = page.locator("#ctl04_ctlDataPagerDetay_btnNext")
-        if nxt.count() == 0:
+        try:
+            if nxt.count() == 0:
+                break
+            cls = nxt.first.get_attribute("class", timeout=4000) or ""
+        except Exception:  # noqa: BLE001
             break
-        cls = nxt.first.get_attribute("class") or ""
         if "disabled" in cls:
             break
-        before = page.locator("#divAcikIsAramaGrid a.share-toggle").first
-        first_id = before.get_attribute("data-ilanno") if before.count() else None
+        first_id = safe_attr(
+            page.locator("#divAcikIsAramaGrid a.share-toggle").first, "data-ilanno")
         try:
             page.evaluate("document.getElementById('ctl04_ctlDataPagerDetay_btnNext').click()")
         except Exception as e:  # noqa: BLE001
@@ -228,10 +253,14 @@ def collect_kamu(page):
         while time.time() < end:
             time.sleep(1)
             cur = page.locator("#divAcikIsAramaGrid a.share-toggle")
-            if cur.count() == 0:
+            try:
+                n = cur.count()
+            except Exception:  # noqa: BLE001
+                n = 0
+            if n == 0:
                 continue  # gecici bos (postback surüyor)
-            cur_id = cur.first.get_attribute("data-ilanno")
-            if cur_id != first_id:
+            cur_id = safe_attr(cur.first, "data-ilanno")
+            if cur_id is not None and cur_id != first_id:
                 changed = True
                 break
         if not changed:
