@@ -121,18 +121,31 @@ def find_chat_id(token):
         log("Sonuc yok. Telegram'da botuna bir mesaj yazip tekrar calistir.")
 
 
-def wait_grid(page, timeout=30):
-    """Sonuc tablosu ya ilan satiri ya da 'kayit bulunamadi' gosterene kadar bekle."""
-    end = time.time() + timeout
+def wait_kamu_results(page, timeout=60):
+    """'Ara' tiklandiktan sonra sonucun GERCEKTEN Kamu listesine donusmesini bekle.
+
+    Onemli: Sayfa ilk acildiginda varsayilan olarak OZEL SEKTOR sonuclari gorunur.
+    Bu yuzden sadece 'satir var mi' demek yetmez; ilk satirin isveren turu
+    'Kamu' olana kadar (ya da gercekten 'kayit bulunamadi' cikana kadar) bekleriz.
+    Aksi halde henuz guncellenmemis eski Ozel satirlarini Kamu sanabiliriz.
+    """
+    start = time.time()
+    end = start + timeout
     while time.time() < end:
-        try:
-            if page.locator("#divAcikIsAramaGrid a.share-toggle").count() > 0:
+        rows = page.locator("#divAcikIsAramaGrid a.share-toggle")
+        n = rows.count()
+        if n > 0:
+            ft = (rows.first.get_attribute("data-isverentur") or "").strip().lower()
+            if "kamu" in ft:
                 return True
-            txt = page.locator("#ctl04_ctlGridAcikIslerListeDetail").first.inner_text(timeout=2000)
-            if "kayıt bulunamadı" in txt:
+        else:
+            try:
+                txt = page.locator("#ctl04_ctlGridAcikIslerListeDetail").first.inner_text(timeout=2000)
+            except Exception:  # noqa: BLE001
+                txt = ""
+            # gecici bos durumlari atlamak icin en az 4 sn gecmis olmali
+            if "kayıt bulunamadı" in txt and (time.time() - start) >= 4:
                 return True
-        except Exception:  # noqa: BLE001
-            pass
         time.sleep(1)
     return False
 
@@ -186,7 +199,7 @@ def search_kamu_kocaeli(page):
         log("UYARI: 'Kamu' secilemedi!")
     # Ara
     page.evaluate("document.getElementById('ctl04_ctlAcikIsPageCommand_CommandItem_Search').click()")
-    ok = wait_grid(page, timeout=40)
+    ok = wait_kamu_results(page, timeout=60)
     if not ok:
         log("UYARI: arama sonucu zaman asimi.")
     return ok
@@ -209,13 +222,15 @@ def collect_kamu(page):
         except Exception as e:  # noqa: BLE001
             log(f"Sonraki sayfa tiklanamadi: {e!r}")
             break
-        # Ilk satir degisene kadar bekle
-        end = time.time() + 30
+        # Yeni sayfa yuklenene kadar bekle: satirlar gelmeli VE ilk ilan no degismeli
+        end = time.time() + 40
         changed = False
         while time.time() < end:
             time.sleep(1)
             cur = page.locator("#divAcikIsAramaGrid a.share-toggle")
-            cur_id = cur.first.get_attribute("data-ilanno") if cur.count() else None
+            if cur.count() == 0:
+                continue  # gecici bos (postback surüyor)
+            cur_id = cur.first.get_attribute("data-ilanno")
             if cur_id != first_id:
                 changed = True
                 break
