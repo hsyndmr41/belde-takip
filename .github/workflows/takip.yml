@@ -56,6 +56,13 @@ jobs:
           BROWSER_CHANNEL: ""
         run: python iskur_monitor.py
 
+      - name: Kariyer Kapisi (Kocaeli) ilanlarini kontrol et ve bildirim gonder
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python kariyer_monitor.py
+
       - name: Gorulen ilanlari kaydet + gunluk yasam-damgasi (heartbeat)
         run: |
           git config user.name "github-actions[bot]"
@@ -64,7 +71,7 @@ jobs:
           # otomatik kapatir. Her gun sadece TARIH yazdigimiz icin (gunde en fazla
           # 1 commit) depo asla sessiz kalmaz, sistem omur boyu calisir.
           date -u +"%Y-%m-%d" > .heartbeat
-          git add -f seen_jobs.json iskur_seen.json .heartbeat || true
+          git add -f seen_jobs.json iskur_seen.json kariyer_seen.json .heartbeat || true
           if git diff --cached --quiet; then
             echo "Degisiklik yok, commit atildi."
           else
