@@ -1,1 +1,42 @@
-{}
+{
+  "00009930856": {
+    "id": "00009930856",
+    "title": "Beden İşçisi (Genel)",
+    "tur": "Kamu",
+    "yer": "İl Geneli Başvuru  (KOCAELİ / KOCAELİ MERKEZ)",
+    "sontarih": "18.12.2026",
+    "adet": "1",
+    "calisma": "Deneme Süreli",
+    "url": "http://esube.iskur.gov.tr/Istihdam/AcikIsIlanDetay.aspx?uiID=00009930856"
+  },
+  "00009930949": {
+    "id": "00009930949",
+    "title": "Beden İşçisi (Genel)",
+    "tur": "Kamu",
+    "yer": "İl Geneli Başvuru  (KOCAELİ / KOCAELİ MERKEZ)",
+    "sontarih": "18.12.2026",
+    "adet": "1",
+    "calisma": "Deneme Süreli",
+    "url": "http://esube.iskur.gov.tr/Istihdam/AcikIsIlanDetay.aspx?uiID=00009930949"
+  },
+  "00009930952": {
+    "id": "00009930952",
+    "title": "Beden İşçisi (Genel)",
+    "tur": "Kamu",
+    "yer": "İl Geneli Başvuru  (KOCAELİ / KOCAELİ MERKEZ)",
+    "sontarih": "18.12.2026",
+    "adet": "1",
+    "calisma": "Deneme Süreli",
+    "url": "http://esube.iskur.gov.tr/Istihdam/AcikIsIlanDetay.aspx?uiID=00009930952"
+  },
+  "00009934520": {
+    "id": "00009934520",
+    "title": "Demiryolu Hattı Bakım Onarımcısı",
+    "tur": "Kamu",
+    "yer": "Ülke Geneli Başvuru  (KOCAELİ / KOCAELİ MERKEZ)",
+    "sontarih": "18.12.2026",
+    "adet": "1",
+    "calisma": "Tam Zamanlı",
+    "url": "http://esube.iskur.gov.tr/Istihdam/AcikIsIlanDetay.aspx?uiID=00009934520"
+  }
+}
